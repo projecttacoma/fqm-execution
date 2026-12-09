@@ -279,9 +279,11 @@ export function generateClauseCoverageHTML<T extends CalculationOptions>(
 
     // Filter out any statement that is in an excluded library
     if (options.coverageExcludeLibraries && options.coverageExcludeLibraries.length > 0) {
-      uniqueRelevantStatements = uniqueRelevantStatements.filter(s => !options.coverageExcludeLibraries?.includes(s.libraryName));
+      uniqueRelevantStatements = uniqueRelevantStatements.filter(
+        s => !options.coverageExcludeLibraries?.includes(s.libraryName)
+      );
     }
-    
+
     // Filter out any statement results where the statement relevance is NA
     uniqueRelevantStatements = uniqueRelevantStatements.filter(s => s.relevance !== Relevance.NA);
 
