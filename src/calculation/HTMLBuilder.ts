@@ -317,14 +317,7 @@ export function generateClauseCoverageHTML<T extends CalculationOptions>(
     const uniqueCoverageClauses = clauseCoverage.coveredClauses.concat(clauseCoverage.uncoveredClauses);
 
     // setup initial html for coverage
-    let coverageHtmlString = '';
-    // if there were no uniqueRelevantStatements, this likely means all libraries were excluded from coverage.
-    if (uniqueRelevantStatements.length === 0) {
-      // for this case default to 0% since NaN is the coverage percentage for this situation
-      coverageHtmlString = `<div><h2> ${groupId} Clause Coverage: 0%</h2>`;
-    } else {
-      coverageHtmlString = `<div><h2> ${groupId} Clause Coverage: ${clauseCoverage.percentage}%</h2>`;
-    }
+    let coverageHtmlString = `<div><h2> ${groupId} Clause Coverage: ${clauseCoverage.percentage}%</h2>`;
 
     // setup initial html for uncoverage
     let uncoverageHtmlString = '';
@@ -419,8 +412,12 @@ export function calculateClauseCoverage(
     return !coveredClauses.find(coveredC => c.libraryName === coveredC.libraryName && c.localId === coveredC.localId);
   });
 
+  // Calculate the percentage of covered clauses. If all clauses were excluded, default to 0 as NaN could break systems.
+  const percentage =
+    allUniqueClauses.length === 0 ? '0' : ((coveredClauses.length / allUniqueClauses.length) * 100).toPrecision(3);
+
   return {
-    percentage: ((coveredClauses.length / allUniqueClauses.length) * 100).toPrecision(3),
+    percentage,
     coveredClauses,
     uncoveredClauses
   };
