@@ -56,6 +56,10 @@ program
     '--patients-directory <directory>',
     'Path to directory containing only JSON files for the patient bundles to use'
   )
+  .option(
+    '--coverage-exclude <library-names...>',
+    'Excludes the given libraries by name from the coverage calculation and highlighting.'
+  )
   .option('--as-patient-source', 'Load bundles by creating cql-exec-fhir PatientSource to pass into library calls.')
   .option(
     '-s, --measurement-period-start <date>',
@@ -131,6 +135,9 @@ async function calc(
   } else if (program.outputType === 'detailed') {
     calcOptions.calculateClauseUncoverage = true;
     calcOptions.calculateCoverageDetails = true;
+    if (program.coverageExclude) {
+      calcOptions.coverageExcludeLibraries = program.coverageExclude;
+    }
     result = await calculate(measureBundle, patientBundles, calcOptions, valueSetCache);
   } else if (program.outputType === 'reports') {
     calcOptions.reportType = program.reportType || DEFAULT_REPORT_TYPE;

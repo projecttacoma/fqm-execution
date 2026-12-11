@@ -20,13 +20,20 @@ import { getELMFixture, getHTMLFixture, getJSONFixture } from './helpers/testHel
 
 describe('HTMLBuilder', () => {
   let elm = <ELM>{};
+  let libraryElm = <ELM>{};
   let denominatorExpression: ELMStatement | undefined;
   let numeratorExpression: ELMStatement | undefined;
+  let libraryIppExpression: ELMStatement | undefined;
+  let libraryDenexExpression: ELMStatement | undefined;
   let statementResults: StatementResult[];
+  let libraryStatementResults: StatementResult[];
   let trueClauseResults: ClauseResult[];
   let falseClauseResults: ClauseResult[];
+  let libraryClauseResults: ClauseResult[];
   const denominatorLocalId = '119';
   const numeratorLocalId = '135';
+  const libraryIppLocalId = '3';
+  const libraryDenexLocalId = '11';
   const trueStyleString = objToCSS(cqlLogicClauseTrueStyle);
   const falseStyleString = objToCSS(cqlLogicClauseFalseStyle);
   const coverageStyleString = objToCSS(cqlLogicClauseCoveredStyle);
@@ -116,9 +123,11 @@ describe('HTMLBuilder', () => {
 
   beforeEach(() => {
     elm = getELMFixture('elm/libraries/CMS723v0.json');
+    libraryElm = getELMFixture('elm/libraries/ExampleMeasure.json');
     denominatorExpression = elm.library.statements.def.find(d => d.localId === denominatorLocalId); // Simple expression for Denominator
     numeratorExpression = elm.library.statements.def.find(d => d.localId === numeratorLocalId); // Simple expression for Denominator
-
+    libraryIppExpression = libraryElm.library.statements.def.find(d => d.localId === libraryIppLocalId); // Simple expression in a library
+    libraryDenexExpression = libraryElm.library.statements.def.find(d => d.localId === libraryDenexLocalId); // Simple expression in a library
     //
     statementResults = [
       {
@@ -134,6 +143,23 @@ describe('HTMLBuilder', () => {
         final: FinalResult.UNHIT,
         relevance: Relevance.FALSE,
         localId: numeratorLocalId
+      }
+    ];
+
+    libraryStatementResults = [
+      {
+        statementName: libraryIppExpression?.name ?? '',
+        libraryName: libraryElm.library.identifier.id,
+        final: FinalResult.TRUE,
+        relevance: Relevance.TRUE,
+        localId: libraryIppLocalId
+      },
+      {
+        statementName: libraryDenexExpression?.name ?? '',
+        libraryName: libraryElm.library.identifier.id,
+        final: FinalResult.FALSE,
+        relevance: Relevance.TRUE,
+        localId: libraryDenexLocalId
       }
     ];
 
@@ -197,6 +223,37 @@ describe('HTMLBuilder', () => {
         libraryName: elm.library.identifier.id,
         localId: numeratorLocalId,
         final: FinalResult.UNHIT,
+        raw: false
+      }
+    ];
+
+    libraryClauseResults = [
+      {
+        statementName: libraryIppExpression?.name ?? '',
+        libraryName: libraryElm.library.identifier.id,
+        localId: libraryIppLocalId,
+        final: FinalResult.TRUE,
+        raw: true
+      },
+      {
+        statementName: libraryIppExpression?.name ?? '',
+        libraryName: libraryElm.library.identifier.id,
+        localId: '2',
+        final: FinalResult.TRUE,
+        raw: true
+      },
+      {
+        statementName: libraryDenexExpression?.name ?? '',
+        libraryName: libraryElm.library.identifier.id,
+        localId: libraryDenexLocalId,
+        final: FinalResult.FALSE,
+        raw: false
+      },
+      {
+        statementName: libraryDenexExpression?.name ?? '',
+        libraryName: libraryElm.library.identifier.id,
+        localId: '10',
+        final: FinalResult.FALSE,
         raw: false
       }
     ];
@@ -307,6 +364,50 @@ describe('HTMLBuilder', () => {
     expect(res.coverage.test2.includes(coverageStyleString)).toBeTruthy();
   });
 
+  test('coverage HTML with a library', () => {
+    // Ignore tabs and new lines
+    const expectedHTML = getHTMLFixture('simpleCoverageAnnotationWithLibrary.html').replace(/\s/g, '');
+    const executionResults: ExecutionResult<DetailedPopulationGroupResult>[] = [
+      {
+        patientId: 'testid',
+        detailedResults: [
+          {
+            statementResults: [...statementResults, ...libraryStatementResults],
+            clauseResults: [...trueClauseResults, ...falseClauseResults, ...libraryClauseResults],
+            groupId: 'test'
+          }
+        ]
+      }
+    ];
+    const res = generateClauseCoverageHTML(simpleMeasure, [elm, libraryElm], executionResults, {});
+
+    expect(res.coverage.test.replace(/\s/g, '')).toEqual(expectedHTML);
+    expect(res.coverage.test.includes(coverageStyleString)).toBeTruthy();
+  });
+
+  test('coverage HTML with a library which is excluded from coverage', () => {
+    // Ignore tabs and new lines
+    const expectedHTML = getHTMLFixture('simpleCoverageAnnotation.html').replace(/\s/g, '');
+    const executionResults: ExecutionResult<DetailedPopulationGroupResult>[] = [
+      {
+        patientId: 'testid',
+        detailedResults: [
+          {
+            statementResults: [...statementResults, ...libraryStatementResults],
+            clauseResults: [...trueClauseResults, ...falseClauseResults, ...libraryClauseResults],
+            groupId: 'test'
+          }
+        ]
+      }
+    ];
+    const res = generateClauseCoverageHTML(simpleMeasure, [elm, libraryElm], executionResults, {
+      coverageExcludeLibraries: ['ExampleMeasure']
+    });
+
+    expect(res.coverage.test.replace(/\s/g, '')).toEqual(expectedHTML);
+    expect(res.coverage.test.includes(coverageStyleString)).toBeTruthy();
+  });
+
   test('ordered HTML with generation with clause coverage styling', () => {
     const executionResults: ExecutionResult<DetailedPopulationGroupResult>[] = [
       {
@@ -347,6 +448,41 @@ describe('HTMLBuilder', () => {
     expect(() => {
       generateHTML(simpleMeasure, [elm], badStatementResults, [], 'test');
     }).toThrowError();
+  });
+
+  test('clause coverage percentage defaults to 0% when all statements are excluded from coverage', () => {
+    statementResults = [
+      {
+        libraryName: 'testLib',
+        statementName: 'testFunc',
+        localId: 'test-id-1',
+        final: FinalResult.FALSE,
+        relevance: Relevance.TRUE,
+        raw: undefined,
+        isFunction: true,
+        pretty: 'FUNCTION'
+      }
+    ];
+    const clauseResults = [
+      {
+        raw: undefined,
+        statementName: 'testFunc',
+        libraryName: 'testLib',
+        localId: 'test-id-1',
+        final: FinalResult.NA
+      },
+      {
+        raw: undefined,
+        statementName: 'testStatement',
+        libraryName: 'testLib',
+        localId: 'test-id-2',
+        final: FinalResult.TRUE
+      }
+    ];
+    const results = calculateClauseCoverage(statementResults, clauseResults);
+    expect(results.percentage).toEqual('0');
+    expect(results.uncoveredClauses).toEqual([]);
+    expect(results.coveredClauses).toEqual([]);
   });
 
   test('clause coverage percent with a function ignores function in calculation', () => {

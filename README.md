@@ -477,6 +477,7 @@ The options that we support for calculation are as follows:
 - `[calculateClauseCoverage]`<[boolean](#calculation-options)>: Include HTML structure with clause coverage highlighting (default: `true`)
 - `[calculateClauseUncoverage]`<[boolean](#calculation-options)>: Include HTML structure with clause uncoverage highlighting (default: `false`)
 - `[calculateCoverageDetails]`<[boolean](#calculation-options)>: Include details on logic clause coverage. (default: `false`)
+- `[coverageExcludeLibraries]`<[string[]](#calculation-options)>: Exclude named libraries from the highlighting and coverage calculations. (default: `undefined`)
 - `[calculateHTML]`<[boolean](#calculation-options)>: Include HTML structure for highlighting (default: `true`)
 - `[calculateSDEs]`<[boolean](#calculation-options)>: Include Supplemental Data Elements (SDEs) in calculation (default: `true`)
 - `[calculateRAVs]`<[boolean](#calculation-options)>: Include Risk Adjustment Variables (RAVs) in calculation (default: `true`)
@@ -524,6 +525,7 @@ Options:
   -m, --measure-bundle <measure-bundle>       Path to measure bundle.
   -p, --patient-bundles <patient-bundles...>  Paths to patient bundles. Required unless output type is one of the following: dataRequirements, libraryDataRequirements, queryInfo, valueSets.
   --patients-directory <directory>            Path to directory containing only JSON files for the patient bundles to use
+  --coverage-exclude <library-names...>       Excludes the given libraries by name from the coverage calculation and highlighting.
   --as-patient-source                         Load bundles by creating cql-exec-fhir PatientSource to pass into library calls.
   -s, --measurement-period-start <dateTime>       Start of measurement period as a valid FHIR dateTime. Can be formatted as a date, date-time, or partial date. Milliseconds are optionally allowed. Defaults to the `.effectivePeriod.start` on the `Measure` resource, but can be overridden or specified using this option, which will take precedence
   -e, --measurement-period-end <dateTime>         End of measurement period as a valid FHIR dateTime. Can be formatted as a date, date-time, or partial date. Milliseconds are optionally allowed. Defaults to the `.effectivePeriod.end` on the `Measure` resource, but can be overridden or specified using this option, which will take precedence
@@ -1067,6 +1069,18 @@ const { results, groupClauseCoverageHTML } = await Calculator.calculate(measureB
 
 
 */
+```
+
+### Excluding Libraries from Coverage and Highlighting
+
+For shared libraries that are tested outside of the context of the measure, it may be helpful to exclude them from the coverage calculation and highlighting. This can be done with the `coverageExcludeLibraries` calculation option by listing the names of the libraries you wish to exclude.
+
+```typescript
+import { Calculator } from 'fqm-execution';
+
+const { results, groupClauseCoverageHTML } = await Calculator.calculate(measureBundle, patientBundles, {
+  coverageExcludeLibraries: ['AdvancedIllnessandFrailty', 'PalliativeCare', 'Hospice']
+});
 ```
 
 ### Uncoverage Highlighting

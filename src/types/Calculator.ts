@@ -30,6 +30,8 @@ export interface CalculationOptions {
   calculateClauseUncoverage?: boolean;
   /** Include details about the clause coverage. Total clause count, total covered count, info on uncovered clauses. */
   calculateCoverageDetails?: boolean;
+  /** List of library names to ignore in coverage calculation. */
+  coverageExcludeLibraries?: string[];
   /** Enable debug output including CQL, ELM, results */
   enableDebugOutput?: boolean;
   /** Enables the return of ELM Libraries and name of main library to be used for further processing. ex. gaps in care */
