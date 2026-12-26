@@ -639,6 +639,43 @@ describe('DetailedResultsBuilder', () => {
       );
     });
 
+    test('should keep an observation of 0 for an episode', () => {
+      const statementResults: StatementResults = {
+        ipp: [{ id: { value: 'Encounter2' } }, { id: { value: 'Encounter3' } }],
+        obs_func_observe_ipp: [
+          { episode: { id: { value: 'Encounter2' } }, observation: 0 },
+          { episode: { id: { value: 'Encounter3' } }, observation: 3 }
+        ]
+      };
+
+      const { populationResults, episodeResults } = DetailedResultsBuilder.createPopulationValues(
+        measureWithMeasureObs,
+        groupWithMeasureObs,
+        statementResults
+      );
+
+      const episodeObservations = episodeResults?.map(
+        er => er.populationResults.find(pr => pr.populationType === PopulationType.OBSERV)?.observations
+      );
+      expect(episodeObservations).toEqual([[0], [3]]);
+      expect(populationResults?.find(pr => pr.populationType === PopulationType.OBSERV)?.observations).toEqual([0, 3]);
+    });
+
+    test('should keep an observation of 0 for a boolean-based measure', () => {
+      const { populationResults } = DetailedResultsBuilder.createPopulationValues(
+        cvBooleanMeasure,
+        cvBooleanMeasure.group[0],
+        {
+          'Initial Population': true,
+          'Measure Population': true,
+          'Measure Population Exclusion 1': false,
+          obs_func_MeasureObservation: 0
+        }
+      );
+
+      expect(populationResults?.find(pr => pr.populationType === PopulationType.OBSERV)?.observations).toEqual([0]);
+    });
+
     describe('handlePopulationValues for group with observations and multiple IPPs (relevant for ratio measures)', () => {
       const group: fhir4.MeasureGroup = {
         population: [

@@ -363,7 +363,7 @@ export function createPatientPopulationValues(
 
         DetailedResultsHelpers.addIdsToPopulationResult(newPopulationResult, population);
 
-        if (observRawResult) {
+        if (observRawResult != null) {
           newPopulationResult.observations = [observRawResult];
         }
 
@@ -504,7 +504,7 @@ export function createEpisodePopulationValues(
               );
               if (observResult !== undefined) {
                 // push obs onto an existing populationResult
-                if (observation) {
+                if (observation != null) {
                   if (!observResult.observations) {
                     observResult.observations = [];
                   }
